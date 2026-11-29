@@ -12,23 +12,18 @@ jobs:
       image: barichello/godot-ci:4.2.2
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - uses: android-actions/setup-android@v3
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: Install SDK parts
+      - name: Generate Debug Keystore & Configure Godot
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platform-tools" "build-tools;33.0.2" "platforms;android-33"
-
-      - name: Setup templates and Godot settings
-        run: |
-          mkdir -p ~/.local/share/godot/export_templates
-          mv /root/.local/share/godot/export_templates/4.2.2.stable ~/.local/share/godot/export_templates/4.2.2.stable || true
-          mkdir -p ~/.android ~/.config/godot
+          mkdir -p ~/.android
           keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore ~/.android/debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999
-          for f in editor_settings-4.tres editor_settings-4.2.tres; do
-          cat << EOF > ~/.config/godot/$f
+          mkdir -p ~/.config/godot
+          cat << EOF > ~/.config/godot/editor_settings-4.2.tres
           [gd_resource type="EditorSettings" format=3]
           [resource]
           export/android/android_sdk_path = "${ANDROID_HOME}"
@@ -36,7 +31,6 @@ jobs:
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
           EOF
-          done
 
       - name: Export Debug APK
         run: |
@@ -44,7 +38,8 @@ jobs:
           godot --headless --editor --quit || true
           godot --headless --verbose --export-debug "Android" build/JungleEscape_MVP.apk
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload Compiled APK
+        uses: actions/upload-artifact@v4
         with:
           name: JungleEscape_MVP-apk
           path: build/JungleEscape_MVP.apk
